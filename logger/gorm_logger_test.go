@@ -105,6 +105,12 @@ func TestDynamicFileCoreWritesQueryLoggerIntoDatabaseFile(t *testing.T) {
 		LogKeyDatabaseQuery: zapcore.DebugLevel,
 	}, zapcore.InfoLevel)
 
+	t.Cleanup(func() {
+		if err := fileCore.Close(); err != nil {
+			t.Errorf("close dynamic file core: %v", err)
+		}
+	})
+
 	entry := zapcore.Entry{
 		LoggerName: LogKeyDatabaseQuery,
 		Level:      zapcore.DebugLevel,

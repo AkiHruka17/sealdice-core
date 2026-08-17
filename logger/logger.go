@@ -1,7 +1,6 @@
 package logger
 
 import (
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -58,11 +57,19 @@ func M() *zap.SugaredLogger {
 	return zap.S().Named(LogKeyMain)
 }
 
+type lumberjackWriteSyncer struct {
+	*lumberjack.Logger
+}
+
+func (w *lumberjackWriteSyncer) Sync() error {
+	return nil
+}
+
 type dynamicFileCore struct {
 	rootDir        string
 	encoder        zapcore.Encoder
 	mu             sync.RWMutex
-	writerMap      map[string]zapcore.WriteSyncer
+	writerMap      map[string]*lumberjackWriteSyncer
 	levelEnablers  map[string]zapcore.LevelEnabler
 	defaultName    string
 	defaultEnabler zapcore.LevelEnabler
@@ -78,7 +85,7 @@ func newDynamicFileCore(rootDir string, encoder zapcore.Encoder, levelConfig map
 	return &dynamicFileCore{
 		rootDir:        rootDir,
 		encoder:        encoder,
-		writerMap:      make(map[string]zapcore.WriteSyncer),
+		writerMap:      make(map[string]*lumberjackWriteSyncer),
 		levelEnablers:  enablers,
 		defaultName:    LogKeyMain,
 		defaultEnabler: defaultEnabler,
@@ -136,8 +143,7 @@ func (c *dynamicFileCore) Write(entry zapcore.Entry, fields []zapcore.Field) err
 			if fileLoggerName == LogKeyWeb {
 				important = false
 			}
-			logWriter := newLumberjackWriter(logFile, important)
-			writer = zapcore.AddSync(logWriter)
+			writer = newLumberjackWriter(logFile, important)
 			c.writerMap[fileLoggerName] = writer
 		}
 		c.mu.Unlock()
@@ -173,20 +179,40 @@ func (c *dynamicFileCore) Sync() error {
 	return err
 }
 
-func newLumberjackWriter(filepath string, important bool) io.Writer {
+func (c *dynamicFileCore) Close() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	var closeErr error
+	for name, writer := range c.writerMap {
+		if err := writer.Close(); err != nil && closeErr == nil {
+			closeErr = err
+		}
+		delete(c.writerMap, name)
+	}
+
+	return closeErr
+}
+
+func newLumberjackWriter(filepath string, important bool) *lumberjackWriteSyncer {
 	if important {
-		return &lumberjack.Logger{
-			Filename:   filepath,
-			MaxSize:    10, // 每个日志文件最大 10 MB
-			MaxBackups: 3,  // 最多保留 3 个旧日志文件
-			MaxAge:     7,  // 日志文件保存 7 天
+		return &lumberjackWriteSyncer{
+			Logger: &lumberjack.Logger{
+				Filename:   filepath,
+				MaxSize:    10,
+				MaxBackups: 3,
+				MaxAge:     7,
+			},
 		}
 	}
-	return &lumberjack.Logger{
-		Filename:   filepath,
-		MaxSize:    5, // 每个日志文件最大 5 MB
-		MaxBackups: 3, // 最多保留 3 个旧日志文件
-		MaxAge:     3, // 日志文件保存 3 天
+
+	return &lumberjackWriteSyncer{
+		Logger: &lumberjack.Logger{
+			Filename:   filepath,
+			MaxSize:    5,
+			MaxBackups: 3,
+			MaxAge:     3,
+		},
 	}
 }
 
