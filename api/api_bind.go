@@ -581,6 +581,7 @@ func Bind(e *echo.Echo, _myDice *dice.DiceManager) {
 	myDice = _myDice.Dice[0]
 
 	prefix := "/sd-api"
+	bindFLogAPI(e, prefix)
 
 	// 挂载 humaecho 到 echo 实例
 	_ = humaecho.New(e, huma.DefaultConfig("Sealdiciapi", "1.0.0"))

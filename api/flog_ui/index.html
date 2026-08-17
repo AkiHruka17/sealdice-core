@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SealDice FLog</title>
+  <link rel="stylesheet" href="/flog/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>FLog</h1>
+      <p>历史日志补录审阅台</p>
+    </div>
+    <button id="refresh">刷新</button>
+  </header>
+  <main class="layout">
+    <aside>
+      <h2>会话</h2>
+      <div id="sessions" class="list"></div>
+      <h2>批次</h2>
+      <div id="batches" class="list"></div>
+    </aside>
+    <section id="detail" class="panel empty">选择一个 FLog 会话查看详情。</section>
+  </main>
+  <script src="/flog/app.js"></script>
+</body>
+</html>

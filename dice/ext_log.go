@@ -31,7 +31,11 @@ func getGroupLogState(group *GroupInfo) GroupLogState {
 	if group == nil {
 		return GroupLogState{}
 	}
-	return group.GetLogState()
+	state := group.GetLogState()
+	if service.HasOpenFLogSession(group.GroupID) {
+		state.On = false
+	}
+	return state
 }
 
 func getGroupLogName(group *GroupInfo) string {

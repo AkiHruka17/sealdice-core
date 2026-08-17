@@ -345,7 +345,7 @@ func CreateLoggerPaginator(
 ) *paginator.Paginator {
 	opts := []paginator.Option{
 		&paginator.Config{
-			Keys:  []string{"ID", "Time"}, // 这里设置的是结构体的字段名称，而不是gorm里的名称……
+			Keys:  []string{"Time", "ID"}, // 历史补录后按时间优先、ID 次序稳定分页
 			Limit: 4000,
 			Order: paginator.ASC,
 		},
@@ -379,7 +379,7 @@ func LogGetAllLines(operator engine2.DatabaseOperator, groupID string, logName s
 	err = db.Model(&model.LogOneItem{}).
 		Select("id, nickname, im_userid, time, message, is_dice, command_id, command_info, raw_msg_id, user_uniform_id").
 		Where("log_id = ?", logID).
-		Order("time ASC").
+		Order("time ASC, id ASC").
 		Find(&items).Error
 
 	if err != nil {
@@ -404,7 +404,7 @@ func LogGetCommandInfoStrList(operator engine2.DatabaseOperator, groupID string,
 	// 查询行数据
 	err = db.Model(&model.LogOneItem{}).
 		Where("log_id = ?", logID).
-		Order("time ASC").
+		Order("time ASC, id ASC").
 		Pluck("command_info", &items).Error
 
 	if err != nil {
