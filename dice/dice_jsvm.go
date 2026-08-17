@@ -125,6 +125,10 @@ func (d *Dice) JsInit() {
 
 		seal := vm.NewObject()
 
+		character := vm.NewObject()
+		_ = seal.Set("character", character)
+		_ = character.Set("ensureAndBind", d.JsCharacterEnsureAndBind)
+
 		vars := vm.NewObject()
 		_ = seal.Set("vars", vars)
 		_ = vars.Set("intGet", VarGetValueInt64)
